@@ -5,10 +5,14 @@ description: |
 title-block-banner: true 
 ---
 
-## 2026-11-12
+## 2026-12-15
 
 <!-- FIXME: change 'current' URL when update to next version -->
-- [FTOL v1.10.0 released](https://fernphy.github.io/downloads.html#current-v1.10.0).
+- [FTOL v1.10.1 released](https://fernphy.github.io/downloads.html#current-v1.10.1).
+
+## 2026-11-12
+
+- [FTOL v1.10.0 released](https://fernphy.github.io/downloads.html#v1.10.0).
 
 ## 2026-10-02
 

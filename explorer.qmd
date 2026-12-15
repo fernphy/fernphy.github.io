@@ -22,7 +22,7 @@ library(tidyr)
 # Version of the PPG taxonomy used to build this FTOL release (the `load_ppg()`
 # version in the ftol pipeline's _targets.R). ftolr does not record it, so
 # UPDATE THIS BY HAND at each release (see docs/updating.md, website step).
-ppg_ver <- "2.0.0"
+ppg_ver <- "2.1.0"
 
 ftol_ver <- ftolr::ft_data_ver()
 gb_release <- ftolr::ft_data_ver("gb")
