@@ -1,17 +1,17 @@
 [
   {
-    "objectID": "explorer.html",
-    "href": "explorer.html",
-    "title": "Data explorer",
+    "objectID": "viewer.html",
+    "href": "viewer.html",
+    "title": "Tree Viewer",
     "section": "",
-    "text": "explorer = FileAttachment(\"explorer_data.json\").json()\n\n\n\n\n\n\nSelect a species to see its GenBank accessions, specimen voucher, and taxonomy in FTOL v1.10.0 (GenBank release 274). You can type into the search box to auto-complete.\n\n{\n  // Keep the URL in sync so that the current species can be shared\n  const url = new URL(location.href);\n  url.searchParams.set(\"species\", species);\n  history.replaceState(null, \"\", url);\n}\n\n\n\n\n\n\n\nmakeTable = (rows, cols, format = {}) =&gt; html`&lt;table class=\"table table-sm table-hover\"&gt;\n  &lt;thead&gt;&lt;tr&gt;${cols.map((c) =&gt; html`&lt;th&gt;${c}&lt;/th&gt;`)}&lt;/tr&gt;&lt;/thead&gt;\n  &lt;tbody&gt;${rows.map((r) =&gt; html`&lt;tr&gt;${cols.map((c) =&gt; html`&lt;td&gt;${\n    r[c] == null ? \"\" : format[c] ? format[c](r[c]) : String(r[c])\n  }&lt;/td&gt;`)}&lt;/tr&gt;`)}&lt;/tbody&gt;&lt;/table&gt;`\n\nnuccore = (acc) =&gt;\n  html`&lt;a href=\"https://www.ncbi.nlm.nih.gov/nuccore/${acc}\" target=\"_blank\" rel=\"noopener\"&gt;${acc}&lt;/a&gt;`\ntaxlink = (id) =&gt;\n  html`&lt;a href=\"https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=${id}\" target=\"_blank\" rel=\"noopener\"&gt;${id}&lt;/a&gt;`\n\ntaxCols = sp.tax_per_accession\n  ? [\"accession\", \"ncbi_taxid\", \"query\", \"matched_name\", \"resolved_name\",\n     \"matched_status\", \"match_type\"]\n  : [\"ncbi_taxid\", \"query\", \"matched_name\", \"resolved_name\",\n     \"matched_status\", \"match_type\"]\n\n// Link to the species in the tree (Taxonium)\ntreeUrl = {\n  const base = \"https://taxonium.org/?treeUrl=https%3A%2F%2Fraw.githubusercontent.com%2Ffernphy%2Fftol_vis%2Fmain%2F_targets%2Fuser%2Ftaxonium%2Fftol_tree.tree&ladderizeTree=true&treeType=nwk&metaUrl=https%3A%2F%2Fraw.githubusercontent.com%2Ffernphy%2Fftol_vis%2Fmain%2F_targets%2Fuser%2Ftaxonium%2Fftol_data.csv&metaType=meta_csv&xType=x_dist&color=%7B%22field%22%3A%22meta_family%22%7D\";\n  const config = encodeURIComponent(config_string.replace(/[\\[\\]]/g, \"\"));\n  const srch = encodeURIComponent(JSON.stringify([{\n    key: \"aa1\", type: \"name\", method: \"text_match\", text: species,\n    gene: \"S\", position: 484, new_residue: \"any\", min_tips: 0\n  }]));\n  return `${base}&config=${config}&srch=${srch}&zoomToSearch=0`;\n}\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nDataHow to use\n\n\n\n// Species selection with a searchable (auto-completing) text box.\n// Species can be preselected with a URL parameter, e.g. ?species=Equisetum_arvense\nviewof speciesInput = {\n  const initial = new URLSearchParams(location.search).get(\"species\");\n  const start = explorer.species.includes(initial)\n    ? initial\n    : explorer.species[0];\n  const MAX = 10;\n  const input = html`&lt;input type=\"text\" value=\"${start}\" class=\"form-control\"\n    placeholder=\"Start typing a species name\" autocomplete=\"off\"\n    role=\"combobox\" aria-label=\"Species\" aria-expanded=\"false\"&gt;`;\n  const menu = html`&lt;ul class=\"list-group shadow-sm\" role=\"listbox\"\n    style=\"display:none; margin-top:2px; max-height:20em;\n    overflow-y:auto\"&gt;&lt;/ul&gt;`;\n  const wrap = html`&lt;div style=\"max-width:28em\"\n    &gt;${input}${menu}&lt;/div&gt;`;\n  wrap.value = start;\n  let matches = [];\n  let active = -1;\n\n  const find = (q) =&gt; {\n    q = q.trim().toLowerCase().replace(/ /g, \"_\");\n    if (!q) return [];\n    const starts = [], contains = [];\n    for (const s of explorer.species) {\n      const l = s.toLowerCase();\n      if (l.startsWith(q)) starts.push(s);\n      else if (l.includes(q)) contains.push(s);\n      if (starts.length &gt;= MAX) break;\n    }\n    return starts.concat(contains).slice(0, MAX);\n  };\n  const close = () =&gt; { menu.style.display = \"none\"; active = -1;\n    input.setAttribute(\"aria-expanded\", \"false\"); };\n  const choose = (s) =&gt; {\n    input.value = s;\n    close();\n    wrap.value = s;\n    wrap.dispatchEvent(new CustomEvent(\"input\"));\n  };\n  const render = () =&gt; {\n    menu.replaceChildren(...matches.map((s, i) =&gt; {\n      const li = html`&lt;li class=\"list-group-item list-group-item-action py-1\"\n        role=\"option\" style=\"cursor:pointer\"&gt;${s}&lt;/li&gt;`;\n      if (i === active) li.classList.add(\"active\");\n      li.addEventListener(\"mousedown\", (e) =&gt; { e.preventDefault(); choose(s); });\n      return li;\n    }));\n    const open = matches.length &gt; 0;\n    menu.style.display = open ? \"block\" : \"none\";\n    input.setAttribute(\"aria-expanded\", String(open));\n  };\n  input.addEventListener(\"input\", (e) =&gt; {\n    e.stopPropagation();\n    matches = find(input.value);\n    active = -1;\n    render();\n  });\n  input.addEventListener(\"keydown\", (e) =&gt; {\n    if (e.key === \"ArrowDown\") { active = Math.min(active + 1, matches.length - 1); render(); e.preventDefault(); }\n    else if (e.key === \"ArrowUp\") { active = Math.max(active - 1, 0); render(); e.preventDefault(); }\n    else if (e.key === \"Enter\") {\n      const pick = active &gt;= 0 ? matches[active]\n        : explorer.species.includes(input.value) ? input.value : matches[0];\n      if (pick) choose(pick);\n      e.preventDefault();\n    } else if (e.key === \"Escape\") close();\n  });\n  input.addEventListener(\"focus\", () =&gt; input.select());\n  // On leaving the box, restore the current valid species if the text is not one\n  input.addEventListener(\"blur\", () =&gt; { close(); input.value = wrap.value; });\n  return wrap;\n}\n\n\n\n\n\n\n\nspecies = speciesInput\nsp = explorer.data[species]\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nAccession\n\nmakeTable(sp.acc, [\"locus\", \"accession\", \"seq_len\"], { accession: nuccore })\n\n\n\n\n\n\n\n\nVoucher\n\nmakeTable([sp.voucher], [\"join_by\", \"specimen_voucher\", \"publication\", \"outgroup\"])\n\n\n\n\n\n\n\n\nTaxonomy\n\nmakeTable(sp.tax, taxCols, { accession: nuccore, ncbi_taxid: taxlink })\n\n\n\n\n\n\n\nhtml`&lt;h4&gt;&lt;a href=\"${treeUrl}\" target=\"_blank\" rel=\"noopener\"&gt;View &lt;i&gt;${species.replace(/_/g, \" \")}&lt;/i&gt; in FTOL&lt;/a&gt;&lt;/h4&gt;`\n\n\n\n\n\n\n\n\n\nStart by selecting a species from the search box. Species names are shown with underscores in place of spaces, as in the tree. Clicking a GenBank accession or an NCBI taxonomic ID opens a new browser tab for that record.\n\nAccession\nOne row per accession for the selected species.\n\nlocus: Name of locus (gene or region)\naccession: GenBank accession number\nseq_len: Length of the sequence in basepairs\n\n\n\nVoucher\nOnly one row.\n\njoin_by: Method used to join sequences across loci within the species.\nspecimen_voucher: Specimen voucher, converted to all lowercase and with spaces and punctuation removed to allow for matching.\npublication: Publication for the accession(s).\noutgroup: TRUE if species is in outgroup (non-ferns); FALSE if not (ferns)\n\n\n\nTaxonomy\nMay have just one row if the data are the same for all accessions, or one row per accession if different accessions have different data.\nThe reference taxonomy is the Pteridophyte Phylogeny Group (PPG) taxonomy, version 2.0.0 (release notes). NCBI names are matched to PPG names, and synonyms are resolved to the accepted name in PPG.\n\naccession: GenBank accession number. Only appears if different accessions have different data.\nncbi_taxid: NCBI taxonomic ID for the accession (or species).\nquery: NCBI species name of accession used as query for name resolution.\nmatched_name: Name matched by taxastand when querying the NCBI name against the PPG taxonomic database.\nresolved_name: The name ultimately used for FTOL; if the match was a synonym, the resolved name is the accepted name.\nmatched_status: Taxonomic status of the matched name (typically, either “accepted” or “synonym”).\nmatch_type: Type of match. For more information, see the taxastand vignette."
+    "text": "The interactive tree visualization below shows higher taxonomic groups (genus, family, order, etc.) by color on the dated, consensus tree (outgroup not shown). Default coloring is by family. Species names will appear when zoomed in or hovering over a tip. The same visualization is available at Taxonium, where you can also upload other trees for viewing. For more details about using Taxonium, see the documentation.\nIf you want to view the tree in a desktop app, we recommend either Dendroscope3 or the Taxonium desktop app."
   },
   {
     "objectID": "ages.html",
     "href": "ages.html",
     "title": "Clade ages",
     "section": "",
-    "text": "The table below provides crown and stem ages for fern orders, suborders, families, subfamilies, and genera, calculated directly from the current dated, consensus tree (FTOL v1.10.0). Because it is generated automatically from FTOL, these ages will update as the tree grows and dating estimates are refined with each new release.\nCrown age is the age of the most recent common ancestor (MRCA) of all species sampled in FTOL for a given taxon. Stem age is the age at which that taxon diverged from its sister lineage, i.e., the age of the node immediately ancestral to the crown node. Ages are in millions of years (Ma). The Order and Family columns show the higher classification of each taxon (Pteridophyte Phylogeny Group I 2016) and can be used to filter the table; only Polypodiales is formally divided into suborders, and not all families are divided into subfamilies.\nSome taxa are not recovered as monophyletic in FTOL (see the Monophyletic column); for these, ages should be interpreted with caution, since the MRCA may also subtend species from other clades. Taxa represented by only a single sampled species have no meaningful crown age (shown as NA).\n\n\n\n\n\n\n\n\n\n\nReferences\n\nPteridophyte Phylogeny Group I. 2016. “A Community-Derived Classification for Extant Lycophytes and Ferns.” Journal of Systematics and Evolution 54 (6): 563–603. https://doi.org/10.1111/jse.12229."
+    "text": "The table below provides crown and stem ages for fern orders, suborders, families, subfamilies, and genera, calculated directly from the current dated, consensus tree (FTOL v1.10.1). Because it is generated automatically from FTOL, these ages will update as the tree grows and dating estimates are refined with each new release.\nCrown age is the age of the most recent common ancestor (MRCA) of all species sampled in FTOL for a given taxon. Stem age is the age at which that taxon diverged from its sister lineage, i.e., the age of the node immediately ancestral to the crown node. Ages are in millions of years (Ma). The Order and Family columns show the higher classification of each taxon (Pteridophyte Phylogeny Group I 2016) and can be used to filter the table; only Polypodiales is formally divided into suborders, and not all families are divided into subfamilies.\nSome taxa are not recovered as monophyletic in FTOL (see the Monophyletic column); for these, ages should be interpreted with caution, since the MRCA may also subtend species from other clades. Taxa represented by only a single sampled species have no meaningful crown age (shown as NA).\n\n\n\n\n\n\n\n\n\n\nReferences\n\nPteridophyte Phylogeny Group I. 2016. “A Community-Derived Classification for Extant Lycophytes and Ferns.” Journal of Systematics and Evolution 54 (6): 563–603. https://doi.org/10.1111/jse.12229."
   },
   {
     "objectID": "contributing.html",
@@ -26,6 +26,160 @@
     "title": "Contributing",
     "section": "Contributors (FTOL Working Group)",
     "text": "Contributors (FTOL Working Group)\nAlphabetical by last name\n\nSusan Fawcett\nWataru Iwasaki\nJoel H. Nitta\nSantiago Ramírez-Barahona\nEric Schuettpelz\nJacob Suissa"
+  },
+  {
+    "objectID": "explorer.html",
+    "href": "explorer.html",
+    "title": "Data explorer",
+    "section": "",
+    "text": "explorer = FileAttachment(\"explorer_data.json\").json()\n\n\n\n\n\n\nSelect a species to see its GenBank accessions, specimen voucher, and taxonomy in FTOL v1.10.1 (GenBank release 274). You can type into the search box to auto-complete.\n\n{\n  // Keep the URL in sync so that the current species can be shared\n  const url = new URL(location.href);\n  url.searchParams.set(\"species\", species);\n  history.replaceState(null, \"\", url);\n}\n\n\n\n\n\n\n\nmakeTable = (rows, cols, format = {}) =&gt; html`&lt;table class=\"table table-sm table-hover\"&gt;\n  &lt;thead&gt;&lt;tr&gt;${cols.map((c) =&gt; html`&lt;th&gt;${c}&lt;/th&gt;`)}&lt;/tr&gt;&lt;/thead&gt;\n  &lt;tbody&gt;${rows.map((r) =&gt; html`&lt;tr&gt;${cols.map((c) =&gt; html`&lt;td&gt;${\n    r[c] == null ? \"\" : format[c] ? format[c](r[c]) : String(r[c])\n  }&lt;/td&gt;`)}&lt;/tr&gt;`)}&lt;/tbody&gt;&lt;/table&gt;`\n\nnuccore = (acc) =&gt;\n  html`&lt;a href=\"https://www.ncbi.nlm.nih.gov/nuccore/${acc}\" target=\"_blank\" rel=\"noopener\"&gt;${acc}&lt;/a&gt;`\ntaxlink = (id) =&gt;\n  html`&lt;a href=\"https://www.ncbi.nlm.nih.gov/Taxonomy/Browser/wwwtax.cgi?id=${id}\" target=\"_blank\" rel=\"noopener\"&gt;${id}&lt;/a&gt;`\n\ntaxCols = sp.tax_per_accession\n  ? [\"accession\", \"ncbi_taxid\", \"query\", \"matched_name\", \"resolved_name\",\n     \"matched_status\", \"match_type\"]\n  : [\"ncbi_taxid\", \"query\", \"matched_name\", \"resolved_name\",\n     \"matched_status\", \"match_type\"]\n\n// Link to the species in the tree (Taxonium)\ntreeUrl = {\n  const base = \"https://taxonium.org/?treeUrl=https%3A%2F%2Fraw.githubusercontent.com%2Ffernphy%2Fftol_vis%2Fmain%2F_targets%2Fuser%2Ftaxonium%2Fftol_tree.tree&ladderizeTree=true&treeType=nwk&metaUrl=https%3A%2F%2Fraw.githubusercontent.com%2Ffernphy%2Fftol_vis%2Fmain%2F_targets%2Fuser%2Ftaxonium%2Fftol_data.csv&metaType=meta_csv&xType=x_dist&color=%7B%22field%22%3A%22meta_family%22%7D\";\n  const config = encodeURIComponent(config_string.replace(/[\\[\\]]/g, \"\"));\n  const srch = encodeURIComponent(JSON.stringify([{\n    key: \"aa1\", type: \"name\", method: \"text_match\", text: species,\n    gene: \"S\", position: 484, new_residue: \"any\", min_tips: 0\n  }]));\n  return `${base}&config=${config}&srch=${srch}&zoomToSearch=0`;\n}\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nDataHow to use\n\n\n\n// Species selection with a searchable (auto-completing) text box.\n// Species can be preselected with a URL parameter, e.g. ?species=Equisetum_arvense\nviewof speciesInput = {\n  const initial = new URLSearchParams(location.search).get(\"species\");\n  const start = explorer.species.includes(initial)\n    ? initial\n    : explorer.species[0];\n  const MAX = 10;\n  const input = html`&lt;input type=\"text\" value=\"${start}\" class=\"form-control\"\n    placeholder=\"Start typing a species name\" autocomplete=\"off\"\n    role=\"combobox\" aria-label=\"Species\" aria-expanded=\"false\"&gt;`;\n  const menu = html`&lt;ul class=\"list-group shadow-sm\" role=\"listbox\"\n    style=\"display:none; margin-top:2px; max-height:20em;\n    overflow-y:auto\"&gt;&lt;/ul&gt;`;\n  const wrap = html`&lt;div style=\"max-width:28em\"\n    &gt;${input}${menu}&lt;/div&gt;`;\n  wrap.value = start;\n  let matches = [];\n  let active = -1;\n\n  const find = (q) =&gt; {\n    q = q.trim().toLowerCase().replace(/ /g, \"_\");\n    if (!q) return [];\n    const starts = [], contains = [];\n    for (const s of explorer.species) {\n      const l = s.toLowerCase();\n      if (l.startsWith(q)) starts.push(s);\n      else if (l.includes(q)) contains.push(s);\n      if (starts.length &gt;= MAX) break;\n    }\n    return starts.concat(contains).slice(0, MAX);\n  };\n  const close = () =&gt; { menu.style.display = \"none\"; active = -1;\n    input.setAttribute(\"aria-expanded\", \"false\"); };\n  const choose = (s) =&gt; {\n    input.value = s;\n    close();\n    wrap.value = s;\n    wrap.dispatchEvent(new CustomEvent(\"input\"));\n  };\n  const render = () =&gt; {\n    menu.replaceChildren(...matches.map((s, i) =&gt; {\n      const li = html`&lt;li class=\"list-group-item list-group-item-action py-1\"\n        role=\"option\" style=\"cursor:pointer\"&gt;${s}&lt;/li&gt;`;\n      if (i === active) li.classList.add(\"active\");\n      li.addEventListener(\"mousedown\", (e) =&gt; { e.preventDefault(); choose(s); });\n      return li;\n    }));\n    const open = matches.length &gt; 0;\n    menu.style.display = open ? \"block\" : \"none\";\n    input.setAttribute(\"aria-expanded\", String(open));\n  };\n  input.addEventListener(\"input\", (e) =&gt; {\n    e.stopPropagation();\n    matches = find(input.value);\n    active = -1;\n    render();\n  });\n  input.addEventListener(\"keydown\", (e) =&gt; {\n    if (e.key === \"ArrowDown\") { active = Math.min(active + 1, matches.length - 1); render(); e.preventDefault(); }\n    else if (e.key === \"ArrowUp\") { active = Math.max(active - 1, 0); render(); e.preventDefault(); }\n    else if (e.key === \"Enter\") {\n      const pick = active &gt;= 0 ? matches[active]\n        : explorer.species.includes(input.value) ? input.value : matches[0];\n      if (pick) choose(pick);\n      e.preventDefault();\n    } else if (e.key === \"Escape\") close();\n  });\n  input.addEventListener(\"focus\", () =&gt; input.select());\n  // On leaving the box, restore the current valid species if the text is not one\n  input.addEventListener(\"blur\", () =&gt; { close(); input.value = wrap.value; });\n  return wrap;\n}\n\n\n\n\n\n\n\nspecies = speciesInput\nsp = explorer.data[species]\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\n\nAccession\n\nmakeTable(sp.acc, [\"locus\", \"accession\", \"seq_len\"], { accession: nuccore })\n\n\n\n\n\n\n\n\nVoucher\n\nmakeTable([sp.voucher], [\"join_by\", \"specimen_voucher\", \"publication\", \"outgroup\"])\n\n\n\n\n\n\n\n\nTaxonomy\n\nmakeTable(sp.tax, taxCols, { accession: nuccore, ncbi_taxid: taxlink })\n\n\n\n\n\n\n\nhtml`&lt;h4&gt;&lt;a href=\"${treeUrl}\" target=\"_blank\" rel=\"noopener\"&gt;View &lt;i&gt;${species.replace(/_/g, \" \")}&lt;/i&gt; in FTOL&lt;/a&gt;&lt;/h4&gt;`\n\n\n\n\n\n\n\n\n\nStart by selecting a species from the search box. Species names are shown with underscores in place of spaces, as in the tree. Clicking a GenBank accession or an NCBI taxonomic ID opens a new browser tab for that record.\n\nAccession\nOne row per accession for the selected species.\n\nlocus: Name of locus (gene or region)\naccession: GenBank accession number\nseq_len: Length of the sequence in basepairs\n\n\n\nVoucher\nOnly one row.\n\njoin_by: Method used to join sequences across loci within the species.\nspecimen_voucher: Specimen voucher, converted to all lowercase and with spaces and punctuation removed to allow for matching.\npublication: Publication for the accession(s).\noutgroup: TRUE if species is in outgroup (non-ferns); FALSE if not (ferns)\n\n\n\nTaxonomy\nMay have just one row if the data are the same for all accessions, or one row per accession if different accessions have different data.\nThe reference taxonomy is the Pteridophyte Phylogeny Group (PPG) taxonomy, version 2.1.0 (release notes). NCBI names are matched to PPG names, and synonyms are resolved to the accepted name in PPG.\n\naccession: GenBank accession number. Only appears if different accessions have different data.\nncbi_taxid: NCBI taxonomic ID for the accession (or species).\nquery: NCBI species name of accession used as query for name resolution.\nmatched_name: Name matched by taxastand when querying the NCBI name against the PPG taxonomic database.\nresolved_name: The name ultimately used for FTOL; if the match was a synonym, the resolved name is the accepted name.\nmatched_status: Taxonomic status of the matched name (typically, either “accepted” or “synonym”).\nmatch_type: Type of match. For more information, see the taxastand vignette."
+  },
+  {
+    "objectID": "news.html",
+    "href": "news.html",
+    "title": "News",
+    "section": "",
+    "text": "FTOL v1.10.1 released."
+  },
+  {
+    "objectID": "news.html#section",
+    "href": "news.html#section",
+    "title": "News",
+    "section": "",
+    "text": "FTOL v1.10.1 released."
+  },
+  {
+    "objectID": "news.html#section-1",
+    "href": "news.html#section-1",
+    "title": "News",
+    "section": "2026-11-12",
+    "text": "2026-11-12\n\nFTOL v1.10.0 released."
+  },
+  {
+    "objectID": "news.html#section-2",
+    "href": "news.html#section-2",
+    "title": "News",
+    "section": "2026-10-02",
+    "text": "2026-10-02\n\nFTOL v1.9.0 released."
+  },
+  {
+    "objectID": "news.html#section-3",
+    "href": "news.html#section-3",
+    "title": "News",
+    "section": "2026-07-20",
+    "text": "2026-07-20\n\nAdded a Clade ages page with stem and crown ages for fern orders, suborders, families, and subfamilies, calculated from the current FTOL tree."
+  },
+  {
+    "objectID": "news.html#section-4",
+    "href": "news.html#section-4",
+    "title": "News",
+    "section": "2026-02-03",
+    "text": "2026-02-03\n\nFTOL v1.8.0 released."
+  },
+  {
+    "objectID": "news.html#section-5",
+    "href": "news.html#section-5",
+    "title": "News",
+    "section": "2024-10-30",
+    "text": "2024-10-30\n\nFTOL v1.7.0 released."
+  },
+  {
+    "objectID": "news.html#section-6",
+    "href": "news.html#section-6",
+    "title": "News",
+    "section": "2024-03-14",
+    "text": "2024-03-14\n\nFTOL v1.6.0 released."
+  },
+  {
+    "objectID": "news.html#section-7",
+    "href": "news.html#section-7",
+    "title": "News",
+    "section": "2023-12-20",
+    "text": "2023-12-20\n\nFTOL v1.5.1 released."
+  },
+  {
+    "objectID": "news.html#section-8",
+    "href": "news.html#section-8",
+    "title": "News",
+    "section": "2023-08-17",
+    "text": "2023-08-17\n\nFTOL v1.5.0 released."
+  },
+  {
+    "objectID": "news.html#section-9",
+    "href": "news.html#section-9",
+    "title": "News",
+    "section": "2023-02-16",
+    "text": "2023-02-16\n\nFTOL v1.4.0 released. This release includes an important fix for a bug that previously suppressed the number of new species added to the tree."
+  },
+  {
+    "objectID": "news.html#section-10",
+    "href": "news.html#section-10",
+    "title": "News",
+    "section": "2022-12-06",
+    "text": "2022-12-06\n\nFTOL v1.3.0 released."
+  },
+  {
+    "objectID": "news.html#section-11",
+    "href": "news.html#section-11",
+    "title": "News",
+    "section": "2022-11-22",
+    "text": "2022-11-22\n\nFTOL visualization changed from iTOL to Taxonium. The Taxonium visualization is much faster, allowing for easy viewing directly in the browser."
+  },
+  {
+    "objectID": "news.html#section-12",
+    "href": "news.html#section-12",
+    "title": "News",
+    "section": "2022-11-08",
+    "text": "2022-11-08\n\nFTOL v1.2.0 and v1.2.1 released. The total number of species is similar to v1.1.0, but adds &gt; 50 plastome sequences, resulting in a more robust backbone phylogeny."
+  },
+  {
+    "objectID": "news.html#section-13",
+    "href": "news.html#section-13",
+    "title": "News",
+    "section": "2022-08-31",
+    "text": "2022-08-31\n\nFTOL featured in 538’s “Data is Plural” blog."
+  },
+  {
+    "objectID": "news.html#section-14",
+    "href": "news.html#section-14",
+    "title": "News",
+    "section": "2022-08-24",
+    "text": "2022-08-24\n\nThe paper describing FTOL, “An open and continuously updated fern tree of life” published in Frontiers in Plant Science."
+  },
+  {
+    "objectID": "news.html#section-15",
+    "href": "news.html#section-15",
+    "title": "News",
+    "section": "2021-07-21",
+    "text": "2021-07-21\n\nPreprint for FTOL available on bioRxiv."
+  },
+  {
+    "objectID": "news.html#section-16",
+    "href": "news.html#section-16",
+    "title": "News",
+    "section": "2022-06-24",
+    "text": "2022-06-24\n\nFTO v1.1.0 released. From this point onwards, FTOL releases are tied to specific versions of GenBank."
+  },
+  {
+    "objectID": "news.html#section-17",
+    "href": "news.html#section-17",
+    "title": "News",
+    "section": "2022-04-01",
+    "text": "2022-04-01\n\nFTOL v1.0.0 released."
+  },
+  {
+    "objectID": "methods.html",
+    "href": "methods.html",
+    "title": "Methods",
+    "section": "",
+    "text": "For a full description of methods, see Nitta et al. (2022).\nThe goal of this project is to produce a maximally sampled global fern phylogeny.\nAll DNA sequence data were downloaded from GenBank. The current FTOL (v1.10.1) includes sequences up to 2026-10-04 (GenBank release 274).\nInput data, including a database containing fern sequences from GenBank release 274, are available on FigShare.\nTwo datasets were produced:\n\nThe “plastome” dataset includes 77 loci obtained from whole plastomes for 1748 species (including outgroup taxa).\nThe “Sanger” dataset includes 7 plastid loci for 6,645 species (including outgroup taxa).\n\nPhylogenetic analysis was carried out using maximum likelihood in IQ-TREE (Nguyen et al. 2015) in two steps. First, a backbone phylogeny was built using the plastome dataset. Next, the full phylogeny was built using the Sanger dataset with the backbone phylogeny as a constraint tree. For both analyses, all loci were concatenated and no partitioning was used.\nThe tree was dated using treePL (Smith and O’Meara 2012) with a set of 54 fossil constraints (not including the root).\n\n\n\n\nReferences\n\nNguyen, Lam-Tung, Heiko A. Schmidt, Arndt von Haeseler, and Bui Quang Minh. 2015. “IQ-TREE: A Fast and Effective Stochastic Algorithm for Estimating Maximum-Likelihood Phylogenies.” Molecular Biology and Evolution 32 (1): 268–74. https://doi.org/10.1093/molbev/msu300.\n\n\nNitta, Joel H., Eric Schuettpelz, Santiago Ramírez-Barahona, and Wataru Iwasaki. 2022. “An Open and Continuously Updated Fern Tree of Life.” Frontiers in Plant Sciences 13. https://doi.org/10.3389/fpls.2022.909768.\n\n\nSmith, Stephen A, and Brian C. O’Meara. 2012. “treePL: Divergence Time Estimation Using Penalized Likelihood for Large Phylogenies.” Bioinformatics 28 (20): 2689–90. https://doi.org/10.1093/bioinformatics/bts492."
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Fern Tree of Life",
+    "section": "",
+    "text": "A webportal hosting the Fern Tree of Life (FTOL) and associated data\n\nFTOL is a global phylogeny of extant fern species based on plastid DNA sequences.\nFor a complete description, see Nitta et al. (2022).\nFTOL is an on-going project and will be regularly updated as new sequence data become available.\n\n\n\n\nReferences\n\nNitta, Joel H., Eric Schuettpelz, Santiago Ramírez-Barahona, and Wataru Iwasaki. 2022. “An Open and Continuously Updated Fern Tree of Life.” Frontiers in Plant Sciences 13. https://doi.org/10.3389/fpls.2022.909768."
   },
   {
     "objectID": "downloads.html",
@@ -49,164 +203,17 @@
     "text": "ftolr R package\nFor reading the data directly into R with more options (rooting, inclusion of outgroup, selection of only part of the alignment, etc.), use the ftolr R package."
   },
   {
-    "objectID": "downloads.html#current-v1.10.0",
-    "href": "downloads.html#current-v1.10.0",
+    "objectID": "downloads.html#current-v1.10.1",
+    "href": "downloads.html#current-v1.10.1",
     "title": "Downloads",
-    "section": "Current: v1.10.0",
-    "text": "Current: v1.10.0\nBuilt with data from GenBank release 274 (cutoff date 2026-10-04). Includes 1,153 complete plastome sequences and 6,392 tips total (outgroups excluded unless otherwise mentioned).\n\nzip\ntar.gz"
+    "section": "Current: v1.10.1",
+    "text": "Current: v1.10.1\nBuilt with data from GenBank release 274 (cutoff date 2026-10-04). Includes 1,729 complete plastome sequences and 6,626 tips total (outgroups excluded unless otherwise mentioned).\n\nzip\ntar.gz"
   },
   {
     "objectID": "downloads.html#past-versions",
     "href": "downloads.html#past-versions",
     "title": "Downloads",
     "section": "Past versions",
-    "text": "Past versions\n\nv1.9.0\nBuilt with data from GenBank release 273 (cutoff date 2026-08-02). Includes 1,139 complete plastome sequences and 6,388 tips total.\n\nzip\ntar.gz\n\n\n\nv1.8.0\nBuilt with data from GenBank release 269 (cutoff date 2025-12-09). Includes 1,038 complete plastome sequences and 6,216 tips total.\n\nzip\ntar.gz\n\n\n\nv1.7.0\nBuilt with data from GenBank release 261 (cutoff date 2024-06-15). Includes 635 complete plastome sequences and 5,850 tips total.\n\nzip\ntar.gz\n\n\n\nv1.6.0\nBuilt with data from GenBank release 259 (cutoff date 2023-12-17). Includes 602 complete plastome sequences and 5,785 tips total.\n\nzip\ntar.gz\n\n\n\nv1.5.1\nBuilt with data from GenBank release 258 (cutoff date 2023-10-15). Includes 591 complete plastome sequences and 5,785 tips total.\n\nzip\ntar.gz\n\n\n\nv1.5.0\nBuilt with data from GenBank release 256 (cutoff date 2023-06-15). Includes 570 complete plastome sequences and 5,750 tips total.\n\nzip\ntar.gz\n\n\n\nv1.4.0\nBuilt with data from GenBank release 253 (cutoff date 2022-12-15). Includes 509 complete plastome sequences and 5,685 tips total.\n\nzip\ntar.gz\n\n\n\nv1.3.0\nBuilt with data from GenBank release 252 (cutoff date 2022-10-15). Includes 485 complete plastome sequences and 5,592 tips total.\n\nzip\ntar.gz\n\n\n\nv1.2.1\nTree exactly same as v1.2.0. Adds taxonomic name resolution results to data zip file.\n\nzip\ntar.gz\n\n\n\nv1.2.0\nBuilt with data from GenBank release 251 (cutoff date 2022-08-15). Includes 479 complete plastome sequences and 5,589 tips total.\n\nzip\ntar.gz\n\n\n\nv1.1.0\nBuilt with data from GenBank release 249 (cutoff date 2022-04-15). Includes 423 complete plastome sequences and 5,582 tips total.\n\nzip\ntar.gz\n\n\n\nv1.0.0\nCutoff date 2021-12-31. Does not include algae and was rooted on bryophytes.\n\nzip\ntar.gz\n\n\n\nv0.0.1\nHosted on FigShare and lacks some of the tree formats above due to changes in methodology.\n\nData on FigShare"
-  },
-  {
-    "objectID": "viewer.html",
-    "href": "viewer.html",
-    "title": "Tree Viewer",
-    "section": "",
-    "text": "The interactive tree visualization below shows higher taxonomic groups (genus, family, order, etc.) by color on the dated, consensus tree (outgroup not shown). Default coloring is by family. Species names will appear when zoomed in or hovering over a tip. The same visualization is available at Taxonium, where you can also upload other trees for viewing. For more details about using Taxonium, see the documentation.\nIf you want to view the tree in a desktop app, we recommend either Dendroscope3 or the Taxonium desktop app."
-  },
-  {
-    "objectID": "news.html",
-    "href": "news.html",
-    "title": "News",
-    "section": "",
-    "text": "FTOL v1.10.0 released."
-  },
-  {
-    "objectID": "news.html#section",
-    "href": "news.html#section",
-    "title": "News",
-    "section": "",
-    "text": "FTOL v1.10.0 released."
-  },
-  {
-    "objectID": "news.html#section-1",
-    "href": "news.html#section-1",
-    "title": "News",
-    "section": "2026-10-02",
-    "text": "2026-10-02\n\nFTOL v1.9.0 released."
-  },
-  {
-    "objectID": "news.html#section-2",
-    "href": "news.html#section-2",
-    "title": "News",
-    "section": "2026-07-20",
-    "text": "2026-07-20\n\nAdded a Clade ages page with stem and crown ages for fern orders, suborders, families, and subfamilies, calculated from the current FTOL tree."
-  },
-  {
-    "objectID": "news.html#section-3",
-    "href": "news.html#section-3",
-    "title": "News",
-    "section": "2026-02-03",
-    "text": "2026-02-03\n\nFTOL v1.8.0 released."
-  },
-  {
-    "objectID": "news.html#section-4",
-    "href": "news.html#section-4",
-    "title": "News",
-    "section": "2024-10-30",
-    "text": "2024-10-30\n\nFTOL v1.7.0 released."
-  },
-  {
-    "objectID": "news.html#section-5",
-    "href": "news.html#section-5",
-    "title": "News",
-    "section": "2024-03-14",
-    "text": "2024-03-14\n\nFTOL v1.6.0 released."
-  },
-  {
-    "objectID": "news.html#section-6",
-    "href": "news.html#section-6",
-    "title": "News",
-    "section": "2023-12-20",
-    "text": "2023-12-20\n\nFTOL v1.5.1 released."
-  },
-  {
-    "objectID": "news.html#section-7",
-    "href": "news.html#section-7",
-    "title": "News",
-    "section": "2023-08-17",
-    "text": "2023-08-17\n\nFTOL v1.5.0 released."
-  },
-  {
-    "objectID": "news.html#section-8",
-    "href": "news.html#section-8",
-    "title": "News",
-    "section": "2023-02-16",
-    "text": "2023-02-16\n\nFTOL v1.4.0 released. This release includes an important fix for a bug that previously suppressed the number of new species added to the tree."
-  },
-  {
-    "objectID": "news.html#section-9",
-    "href": "news.html#section-9",
-    "title": "News",
-    "section": "2022-12-06",
-    "text": "2022-12-06\n\nFTOL v1.3.0 released."
-  },
-  {
-    "objectID": "news.html#section-10",
-    "href": "news.html#section-10",
-    "title": "News",
-    "section": "2022-11-22",
-    "text": "2022-11-22\n\nFTOL visualization changed from iTOL to Taxonium. The Taxonium visualization is much faster, allowing for easy viewing directly in the browser."
-  },
-  {
-    "objectID": "news.html#section-11",
-    "href": "news.html#section-11",
-    "title": "News",
-    "section": "2022-11-08",
-    "text": "2022-11-08\n\nFTOL v1.2.0 and v1.2.1 released. The total number of species is similar to v1.1.0, but adds &gt; 50 plastome sequences, resulting in a more robust backbone phylogeny."
-  },
-  {
-    "objectID": "news.html#section-12",
-    "href": "news.html#section-12",
-    "title": "News",
-    "section": "2022-08-31",
-    "text": "2022-08-31\n\nFTOL featured in 538’s “Data is Plural” blog."
-  },
-  {
-    "objectID": "news.html#section-13",
-    "href": "news.html#section-13",
-    "title": "News",
-    "section": "2022-08-24",
-    "text": "2022-08-24\n\nThe paper describing FTOL, “An open and continuously updated fern tree of life” published in Frontiers in Plant Science."
-  },
-  {
-    "objectID": "news.html#section-14",
-    "href": "news.html#section-14",
-    "title": "News",
-    "section": "2021-07-21",
-    "text": "2021-07-21\n\nPreprint for FTOL available on bioRxiv."
-  },
-  {
-    "objectID": "news.html#section-15",
-    "href": "news.html#section-15",
-    "title": "News",
-    "section": "2022-06-24",
-    "text": "2022-06-24\n\nFTO v1.1.0 released. From this point onwards, FTOL releases are tied to specific versions of GenBank."
-  },
-  {
-    "objectID": "news.html#section-16",
-    "href": "news.html#section-16",
-    "title": "News",
-    "section": "2022-04-01",
-    "text": "2022-04-01\n\nFTOL v1.0.0 released."
-  },
-  {
-    "objectID": "methods.html",
-    "href": "methods.html",
-    "title": "Methods",
-    "section": "",
-    "text": "For a full description of methods, see Nitta et al. (2022).\nThe goal of this project is to produce a maximally sampled global fern phylogeny.\nAll DNA sequence data were downloaded from GenBank. The current FTOL (v1.10.0) includes sequences up to 2026-10-04 (GenBank release 274).\nInput data, including a database containing fern sequences from GenBank release 274, are available on FigShare.\nTwo datasets were produced:\n\nThe “plastome” dataset includes 79 loci obtained from whole plastomes for 1172 species (including outgroup taxa).\nThe “Sanger” dataset includes 7 plastid loci for 6,411 species (including outgroup taxa).\n\nPhylogenetic analysis was carried out using maximum likelihood in IQ-TREE (Nguyen et al. 2015) in two steps. First, a backbone phylogeny was built using the plastome dataset. Next, the full phylogeny was built using the Sanger dataset with the backbone phylogeny as a constraint tree. For both analyses, all loci were concatenated and no partitioning was used.\nThe tree was dated using treePL (Smith and O’Meara 2012) with a set of 54 fossil constraints (not including the root).\n\n\n\n\nReferences\n\nNguyen, Lam-Tung, Heiko A. Schmidt, Arndt von Haeseler, and Bui Quang Minh. 2015. “IQ-TREE: A Fast and Effective Stochastic Algorithm for Estimating Maximum-Likelihood Phylogenies.” Molecular Biology and Evolution 32 (1): 268–74. https://doi.org/10.1093/molbev/msu300.\n\n\nNitta, Joel H., Eric Schuettpelz, Santiago Ramírez-Barahona, and Wataru Iwasaki. 2022. “An Open and Continuously Updated Fern Tree of Life.” Frontiers in Plant Sciences 13. https://doi.org/10.3389/fpls.2022.909768.\n\n\nSmith, Stephen A, and Brian C. O’Meara. 2012. “treePL: Divergence Time Estimation Using Penalized Likelihood for Large Phylogenies.” Bioinformatics 28 (20): 2689–90. https://doi.org/10.1093/bioinformatics/bts492."
-  },
-  {
-    "objectID": "index.html",
-    "href": "index.html",
-    "title": "Fern Tree of Life",
-    "section": "",
-    "text": "A webportal hosting the Fern Tree of Life (FTOL) and associated data\n\nFTOL is a global phylogeny of extant fern species based on plastid DNA sequences.\nFor a complete description, see Nitta et al. (2022).\nFTOL is an on-going project and will be regularly updated as new sequence data become available.\n\n\n\n\nReferences\n\nNitta, Joel H., Eric Schuettpelz, Santiago Ramírez-Barahona, and Wataru Iwasaki. 2022. “An Open and Continuously Updated Fern Tree of Life.” Frontiers in Plant Sciences 13. https://doi.org/10.3389/fpls.2022.909768."
+    "text": "Past versions\n\nv1.10.0\nBuilt with data from GenBank release 274 (cutoff date 2026-10-04). Includes 1,153 complete plastome sequences and 6,392 tips total.\n\nzip\ntar.gz\n\n\n\nv1.9.0\nBuilt with data from GenBank release 273 (cutoff date 2026-08-02). Includes 1,139 complete plastome sequences and 6,388 tips total.\n\nzip\ntar.gz\n\n\n\nv1.8.0\nBuilt with data from GenBank release 269 (cutoff date 2025-12-09). Includes 1,038 complete plastome sequences and 6,216 tips total.\n\nzip\ntar.gz\n\n\n\nv1.7.0\nBuilt with data from GenBank release 261 (cutoff date 2024-06-15). Includes 635 complete plastome sequences and 5,850 tips total.\n\nzip\ntar.gz\n\n\n\nv1.6.0\nBuilt with data from GenBank release 259 (cutoff date 2023-12-17). Includes 602 complete plastome sequences and 5,785 tips total.\n\nzip\ntar.gz\n\n\n\nv1.5.1\nBuilt with data from GenBank release 258 (cutoff date 2023-10-15). Includes 591 complete plastome sequences and 5,785 tips total.\n\nzip\ntar.gz\n\n\n\nv1.5.0\nBuilt with data from GenBank release 256 (cutoff date 2023-06-15). Includes 570 complete plastome sequences and 5,750 tips total.\n\nzip\ntar.gz\n\n\n\nv1.4.0\nBuilt with data from GenBank release 253 (cutoff date 2022-12-15). Includes 509 complete plastome sequences and 5,685 tips total.\n\nzip\ntar.gz\n\n\n\nv1.3.0\nBuilt with data from GenBank release 252 (cutoff date 2022-10-15). Includes 485 complete plastome sequences and 5,592 tips total.\n\nzip\ntar.gz\n\n\n\nv1.2.1\nTree exactly same as v1.2.0. Adds taxonomic name resolution results to data zip file.\n\nzip\ntar.gz\n\n\n\nv1.2.0\nBuilt with data from GenBank release 251 (cutoff date 2022-08-15). Includes 479 complete plastome sequences and 5,589 tips total.\n\nzip\ntar.gz\n\n\n\nv1.1.0\nBuilt with data from GenBank release 249 (cutoff date 2022-04-15). Includes 423 complete plastome sequences and 5,582 tips total.\n\nzip\ntar.gz\n\n\n\nv1.0.0\nCutoff date 2021-12-31. Does not include algae and was rooted on bryophytes.\n\nzip\ntar.gz\n\n\n\nv0.0.1\nHosted on FigShare and lacks some of the tree formats above due to changes in methodology.\n\nData on FigShare"
   }
 ]
