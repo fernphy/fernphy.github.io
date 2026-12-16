@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://fernphy.github.io/viewer.html</loc>
-    <lastmod>2026-12-15T13:26:28.173Z</lastmod>
-  </url>
-  <url>
-    <loc>https://fernphy.github.io/ages.html</loc>
-    <lastmod>2026-12-15T13:26:28.170Z</lastmod>
+    <loc>https://fernphy.github.io/downloads.html</loc>
+    <lastmod>2026-12-16T03:40:28.876Z</lastmod>
   </url>
   <url>
     <loc>https://fernphy.github.io/contributing.html</loc>
-    <lastmod>2026-12-15T13:26:28.170Z</lastmod>
+    <lastmod>2026-12-16T03:40:28.876Z</lastmod>
   </url>
   <url>
     <loc>https://fernphy.github.io/explorer.html</loc>
-    <lastmod>2026-12-15T13:26:28.170Z</lastmod>
-  </url>
-  <url>
-    <loc>https://fernphy.github.io/news.html</loc>
-    <lastmod>2026-12-15T13:26:28.172Z</lastmod>
-  </url>
-  <url>
-    <loc>https://fernphy.github.io/methods.html</loc>
-    <lastmod>2026-12-15T13:26:28.172Z</lastmod>
+    <lastmod>2026-12-16T03:40:28.876Z</lastmod>
   </url>
   <url>
     <loc>https://fernphy.github.io/index.html</loc>
-    <lastmod>2026-12-15T13:26:28.172Z</lastmod>
+    <lastmod>2026-12-16T03:40:28.877Z</lastmod>
   </url>
   <url>
-    <loc>https://fernphy.github.io/downloads.html</loc>
-    <lastmod>2026-12-15T13:26:28.170Z</lastmod>
+    <loc>https://fernphy.github.io/ages.html</loc>
+    <lastmod>2026-12-16T03:40:28.876Z</lastmod>
+  </url>
+  <url>
+    <loc>https://fernphy.github.io/news.html</loc>
+    <lastmod>2026-12-16T03:40:28.877Z</lastmod>
+  </url>
+  <url>
+    <loc>https://fernphy.github.io/viewer.html</loc>
+    <lastmod>2026-12-16T03:40:28.878Z</lastmod>
+  </url>
+  <url>
+    <loc>https://fernphy.github.io/methods.html</loc>
+    <lastmod>2026-12-16T03:40:28.877Z</lastmod>
   </url>
 </urlset>
