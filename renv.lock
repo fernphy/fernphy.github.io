@@ -550,15 +550,15 @@
     },
     "ftolr": {
       "Package": "ftolr",
-      "Version": "1.10.1",
+      "Version": "1.10.2",
       "Source": "GitHub",
       "RemoteType": "github",
       "RemoteHost": "api.github.com",
       "RemoteUsername": "fernphy",
       "RemoteRepo": "ftolr",
       "RemoteRef": "main",
-      "RemoteSha": "7fe94a618889c85b9c6d820039829178d78ba3db",
-      "Hash": "fb844214dda2084c0d9af293f99e6981",
+      "RemoteSha": "37dd07b121287b2f81db5c52c44ee4cea54656fa",
+      "Hash": "4b1c9ea2c0b044fa36e832a8498d65dc",
       "Requirements": [
         "ape",
         "assertthat"

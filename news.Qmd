@@ -5,10 +5,14 @@ description: |
 title-block-banner: true 
 ---
 
-## 2026-12-15
+## 2026-12-16
 
 <!-- FIXME: change 'current' URL when update to next version -->
-- [FTOL v1.10.1 released](https://fernphy.github.io/downloads.html#current-v1.10.1).
+- [FTOL v1.10.2 released](https://fernphy.github.io/downloads.html#current-v1.10.2). This release includes an [important fix for a bug](https://github.com/fernphy/ftol/issues/59): in all previous versions, the consensus tree had the same topology as the maximum-likelihood tree (and the undated consensus tree was identical to it). The consensus tree, which is the default in `ftolr::ft_tree()`, is now the extended majority-rule consensus of the ultrafast bootstrap trees. The maximum-likelihood tree and all other data are unchanged from v1.10.1.
+
+## 2026-12-15
+
+- [FTOL v1.10.1 released](https://fernphy.github.io/downloads.html#v1.10.1).
 
 ## 2026-11-12
 
@@ -77,3 +81,4 @@ title-block-banner: true
 ## 2022-04-01
 
 - [FTOL v1.0.0 released](https://fernphy.github.io/downloads.html#v1.0.0).
+
